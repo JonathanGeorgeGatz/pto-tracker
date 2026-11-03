@@ -1,0 +1,72 @@
+THE PTO TRACKER — the exact prompts from the episode, word for word.
+Paste them into your AI assistant in order. Prompt 1 builds the first version; prompts 2 and 3
+are the fixes from the episode — they exist because the first two versions were wrong in ways
+worth understanding before you trust any tool with what you owe your people.
+
+================================ PROMPT 1 ================================
+
+Build me a single HTML file I can open in my browser, no internet, no account, that keeps the
+vacation books for a small business.
+
+What it's for: I run a twelve-person clinic. Paid time off lives in two places — a staff list
+and a leave log — and nobody can say on a given day how much time anyone actually has left, or
+what the unused time is worth if someone walks out the door.
+
+Data in: two pastes.
+1) The staff list: CSV with columns Employee, Started, Annual Days, Carryover, Day Rate —
+   annual allowance in days per year, days brought over from last year, and what one day of
+   that person costs me.
+2) The leave log: CSV with columns Employee, First Day, Last Day, Portion, Status, Note —
+   every absence we've written down, approved or not.
+
+What I want out: a per-person ledger — carried over, earned so far, used, booked ahead, and
+the balance — plus the company totals: how many days are on the books and what the earned,
+unused time is worth in dollars at each person's day rate. And a printable balance statement
+for each person, so when someone asks "how much do I have left?" the answer comes off a page
+instead of out of my memory.
+
+================================ PROMPT 2 ================================
+
+The first version was generous in every direction at once. Rebuild the ledger rules:
+
+- Nobody gets the whole year on day one. Time is EARNED: one twelfth of the allowance per
+  completed month, and someone hired in March starts earning in April — their first full
+  month. No proration, no ledger.
+- Carryover is capped. Days brought over above the cap are shown and then removed, out loud.
+- Matching is forgiving where it's safe and strict where it isn't: trim the spaces, ignore the
+  case — "approved" and "Approved" are the same word, and a name with a stray space is still
+  the same person.
+- A day off is a WORKING day. Weekends inside a span are not billed. A half day is half a day.
+- Anything the file can't read — a date that isn't a date, an allowance that isn't a number —
+  is refused out loud with its row number and the reason. Never guessed at, never skipped in
+  silence.
+
+================================ PROMPT 3 ================================
+
+Now make it trustworthy enough to settle an argument — or write a final paycheck.
+
+- All day arithmetic in whole HALF-DAYS, all money in whole cents, one written-down rounding
+  rule (round half up). No floating-point days anywhere.
+- The as-of date is typed into the page. The machine clock gets no vote: the same two files
+  must produce the same ledger on any computer, on any day.
+- A pending request is NOT an approval. It is listed, loudly, and charged to nothing until
+  someone approves it.
+- A span that crosses New Year is split at midnight, January the first: this year's days on
+  this year's ledger, next year's days reported for next year's.
+- Two approved absences for the same person can't share a day — the second one is refused and
+  listed.
+- A balance driven below zero is a decision, not an accident: either flag it BORROWED in red,
+  or hold the approval in an exceptions list — my choice, as a setting.
+- The page audits itself on every run: staff rows in = people + refused; leave rows in =
+  counted + pending + cancelled + refused; and the company board must re-total from the
+  per-person ledgers to the half-day and to the cent. If any audit fails, or too many rows
+  were refused, print DO NOT TRUST THESE BALANCES across the top, say why, and withhold every
+  statement — a wrong balance statement is worse than none.
+
+=========================== THE SECOND OPINION ===========================
+
+The episode also used an independent checker — the same rules implemented again in Python by a
+separate session, sharing no code with the page — run on the same two files. checker.py is in
+this folder. That second opinion is what proved the page and the rules agree: 209 paired runs
+over generated clinics, 47,086 compared values, zero disagreements. When two implementations
+disagree, one of them is wrong, and it is worth finding out which before payroll does.

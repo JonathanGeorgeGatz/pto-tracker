@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The PTO Tracker</title>
+<style>
+:root{--ink:#26282E;--dim:#6B7076;--line:#DCD6C8;--paper:#FAF7F0;--panel:#FFFFFF;--acc:#B9314F;--sig:#31424E;--warn:#A4312A;--ok:#2F6B4F;
+--mono:"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);padding:26px 30px 60px}
+h1{font-size:26px;letter-spacing:-.01em}
+h1 small{font-size:14px;color:var(--dim);font-weight:400;margin-left:10px}
+.sub{color:var(--dim);font-size:14px;margin:4px 0 16px}
+#banner{display:none;background:var(--warn);color:#fff;font-weight:800;font-size:19px;padding:12px 18px;border-radius:10px;margin:0 0 16px}
+.wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+textarea{width:100%;height:120px;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink)}
+label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:5px}
+.bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.bar .f{display:flex;flex-direction:column;gap:5px}
+input[type=text]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:130px}
+input[type=number]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:88px}
+select{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:230px}
+button{font:15px/1 var(--sans);font-weight:700;padding:11px 20px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.note{font-size:13px;color:var(--dim)}
+#fict{display:none;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--acc);border:1px solid var(--acc);border-radius:7px;padding:4px 10px}
+#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 20px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.tile .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.tile .v{font-size:29px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;padding:2px 0}
+.tile .s{font-size:12px;color:var(--dim);margin-top:3px}
+.tile.acc .v{color:var(--acc)} .tile.warn .v{color:var(--warn)} .tile.sig .v{color:var(--sig)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+section h2{font-size:17px;margin-bottom:4px}
+section .why{font-size:13px;color:var(--dim);margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);text-align:left;padding:5px 8px;border-bottom:2px solid var(--line)}
+td{padding:6px 8px;border-top:1px solid #EFEADF;font-variant-numeric:tabular-nums;vertical-align:top}
+td.n,th.n{text-align:right}
+.chip{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:1px}
+.chip.borrow{color:#fff;background:var(--warn)}
+.chip.zero{color:var(--dim);background:#EFEADF}
+.chip.cap{color:#fff;background:var(--sig)}
+.neg{color:var(--warn);font-weight:700}
+.stmt{white-space:pre-wrap;font:13px/1.6 var(--mono);background:#F4F1E9;border:1px solid #E4DFD2;border-radius:10px;padding:12px 14px;margin:8px 0}
+#recon{font:13.5px/1.7 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+#recon .ok{color:var(--ok);font-weight:700} #recon .bad{color:var(--warn);font-weight:700}
+footer{margin-top:24px;font-size:12.5px;color:var(--dim)}
+@media (max-width:900px){#tiles{grid-template-columns:repeat(2,1fr)}.wrap{grid-template-columns:1fr}}
+</style></head><body>
+<h1>The PTO Tracker <small>who's earned what, who's owed what, and what it's worth</small></h1>
+<div class="sub">Everything runs in this page. Nothing you paste leaves your machine, it keeps no account, and it never reads the clock — you type the date. <span id="fict">fictional sample data</span></div>
+<div id="banner"></div>
+<div class="wrap">
+  <div><label>the staff list (CSV: Employee, Started, Annual Days, Carryover, Day Rate)</label><textarea id="scsv" spellcheck="false"></textarea></div>
+  <div><label>the leave log (CSV: Employee, First Day, Last Day, Portion, Status, Note)</label><textarea id="lcsv" spellcheck="false"></textarea></div>
+</div>
+<div class="bar">
+  <button id="sample">Load the sample clinic</button>
+  <button id="go" class="primary">Run the ledger</button>
+  <div class="f"><label for="s_asof">as-of date (typed, never the clock)</label><input id="s_asof" type="text" placeholder="YYYY-MM-DD"></div>
+  <div class="f"><label for="s_accrual">how time is earned</label><select id="s_accrual"><option value="monthly">monthly — a twelfth per completed month</option><option value="upfront">upfront — the year granted on Jan 1</option></select></div>
+  <div class="f"><label for="s_cap">carryover cap (days)</label><input id="s_cap" type="number" value="5" min="0" step="0.5"></div>
+  <div class="f"><label for="s_borrow">overdrawn balances</label><select id="s_borrow"><option value="allow">allowed — flagged BORROWED</option><option value="hold">held — moved to exceptions</option></select></div>
+  <button id="dl">Download the ledger (CSV)</button>
+</div>
+<div id="out" style="display:none">
+<div id="tiles">
+  <div class="tile sig"><div class="k">Days on the books</div><div class="v" id="t_bal">—</div><div class="s" id="t_bal_s"></div></div>
+  <div class="tile acc"><div class="k">Earned &amp; unused — cash value</div><div class="v" id="t_liab">—</div><div class="s" id="t_liab_s"></div></div>
+  <div class="tile"><div class="k">Out today</div><div class="v" id="t_out">—</div><div class="s" id="t_out_s"></div></div>
+  <div class="tile warn"><div class="k">Needs attention</div><div class="v" id="t_att">—</div><div class="s" id="t_att_s"></div></div>
+</div>
+<section><h2>The ledger, person by person</h2>
+<div class="why" id="ledwhy"></div>
+<table><thead><tr><th>Employee</th><th class="n">Carry</th><th class="n">Earned so far</th><th class="n">Used</th><th class="n">Booked</th><th class="n">Balance</th><th class="n">Unused today</th><th class="n">Cash value</th></tr></thead><tbody id="ledT"></tbody></table></section>
+<section><h2>Pending and ignored</h2>
+<div class="why">A request is not an approval: it is listed here and charged to nothing. Cancelled rows are kept visible so the log and the ledger reconcile.</div>
+<table><thead><tr><th>Kind</th><th>Employee</th><th>Dates</th><th class="n">Days</th><th>Note</th></tr></thead><tbody id="penT"></tbody></table></section>
+<section><h2>Rows this page refused</h2>
+<div class="why">A row that can't be trusted is refused and listed with its reason — never silently swallowed, never guessed at.</div>
+<table><thead><tr><th>File</th><th class="n">Row</th><th>Employee</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></section>
+<section><h2>Balance statements</h2>
+<div class="why">One per person, built from the ledger above — print it, or hand it over when someone asks what they have left. If the self-audit fails, every statement is withheld.</div>
+<div id="stmts"></div></section>
+<div id="recon"></div>
+</div>
+<footer>The PTO Tracker · built on "Build It With AI" · one file, no internet, no account. Working days are Monday to Friday; it has no holiday calendar — book holidays like any other day off. Sample business (Cedar Hollow Veterinary Clinic) is fictional.</footer>
+<script>// The PTO Tracker — final engine (Episode 21). All day quantities in integer HALF-DAYS; all
+// money in integer CENTS; every division through halfUpDiv so two implementations cannot drift.
+// window.PT.build(staffCsv, leaveCsv, settings) -> report object.
+(function (root) {
+  "use strict";
+  const DEF = { accrual: "monthly", carryCapHalf: 10, allowBorrow: true };
+
+  function splitCsv(text) {
+    const rows = [];
+    let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ",") { row.push(cell); cell = ""; }
+      else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (ch !== "\r") cell += ch;
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.length > 1 || (r[0] || "").trim() !== "");
+  }
+
+  const halfUpDiv = (a, b) => Math.floor((2 * a + b) / (2 * b));
+  const pctTenths = (delta, base) => (delta < 0 ? -1 : 1) * halfUpDiv(Math.abs(delta) * 1000, base);
+
+  function cents(s) {
+    const m = /^\s*\$?\s*(-?)([0-9][0-9,]*)(?:\.([0-9]{1,2}))?\s*$/.exec(s || "");
+    if (!m) return null;
+    const sign = m[1] === "-" ? -1 : 1;
+    const whole = parseInt(m[2].replace(/,/g, ""), 10);
+    const frac = m[3] ? (m[3].length === 1 ? +m[3] * 10 : +m[3]) : 0;
+    return sign * (whole * 100 + frac);
+  }
+  // day counts typed as "12" or "4.5" -> integer half-days; anything else null
+  function halves(s) {
+    const m = /^\s*([0-9]{1,3})(?:\.([05]))?\s*$/.exec(s || "");
+    if (!m) return null;
+    return parseInt(m[1], 10) * 2 + (m[2] === "5" ? 1 : 0);
+  }
+  const DATE = /^\s*(\d{4})-(\d{2})-(\d{2})\s*$/;
+  function parseDate(s) {
+    const m = DATE.exec(s || "");
+    if (!m) return null;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    return { y, m: mo, d, t: dt.getTime() };
+  }
+  const DAY = 86400000;
+  const dow = t => new Date(t).getUTCDay();           // 0 Sun .. 6 Sat
+  const isWork = t => { const w = dow(t); return w >= 1 && w <= 5; };
+  const iso = t => new Date(t).toISOString().slice(0, 10);
+  const fmtHalf = h => (h < 0 ? "-" : "") + Math.floor(Math.abs(h) / 2) + (Math.abs(h) % 2 ? ".5" : ".0");
+  const fmtMoney = c => (c < 0 ? "-$" : "$") + Math.abs(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // working half-days of a row, split by year relative to asOf; portion: "full"|"half"
+  function rowDays(first, last, portion, asOf) {
+    const out = { takenHalf: 0, bookedHalf: 0, nextYearHalf: 0, priorYearHalf: 0, workdays: 0, onAsOfHalf: 0 };
+    const per = portion === "half" ? 1 : 2;
+    for (let t = first.t; t <= last.t; t += DAY) {
+      if (!isWork(t)) continue;
+      out.workdays++;
+      const y = new Date(t).getUTCFullYear();
+      if (y > asOf.y) { out.nextYearHalf += per; continue; }
+      if (y < asOf.y) { out.priorYearHalf += per; continue; }
+      if (t <= asOf.t) out.takenHalf += per; else out.bookedHalf += per;
+      if (t === asOf.t) out.onAsOfHalf += per;
+    }
+    return out;
+  }
+
+  function accruedHalf(emp, S, asOf) {
+    // months counted: calendar months of asOf.y the employee was employed for every day of,
+    // and (monthly mode) whose last day is strictly before asOf.
+    const started = emp.started;
+    if (S.accrual === "monthly") {
+      let months = 0;
+      for (let m = 1; m <= 12; m++) {
+        const firstT = Date.UTC(asOf.y, m - 1, 1);
+        const lastT = Date.UTC(asOf.y, m, 0);
+        if (!(lastT < asOf.t)) break;
+        if (started.t <= firstT) months++;
+      }
+      return halfUpDiv(emp.annualHalf * months, 12);
+    }
+    // upfront
+    let monthsGranted;
+    if (started.y < asOf.y) monthsGranted = 12;
+    else if (started.y > asOf.y) monthsGranted = 0;
+    else monthsGranted = Math.max(0, 12 - (started.m - 1) - (started.d === 1 ? 0 : 1));
+    return halfUpDiv(emp.annualHalf * monthsGranted, 12);
+  }
+
+  function parse(staffCsv, leaveCsv) {
+    const refusedStaff = [], refusedLeave = [];
+    const sRows = splitCsv(staffCsv), lRows = splitCsv(leaveCsv);
+    if (!sRows.length || !lRows.length) throw new Error("Paste both files (or load the sample clinic).");
+    const sh = sRows[0].map(x => x.trim().toLowerCase());
+    const lh = lRows[0].map(x => x.trim().toLowerCase());
+    const si = n => sh.indexOf(n), li = n => lh.indexOf(n);
+    for (const n of ["employee", "started", "annual days", "carryover", "day rate"])
+      if (si(n) === -1) throw new Error("The staff file is missing a “" + n + "” column.");
+    for (const n of ["employee", "first day", "last day", "portion", "status"])
+      if (li(n) === -1) throw new Error("The leave file is missing a “" + n + "” column.");
+    const staff = new Map();      // lower(name) -> emp
+    let staffRows = 0;
+    for (let r = 1; r < sRows.length; r++) {
+      const row = sRows[r]; staffRows++;
+      const line = r + 1;
+      const name = (row[si("employee")] || "").trim();
+      if (!name) { refusedStaff.push({ line, name: "(blank)", reason: "no employee name" }); continue; }
+      if (staff.has(name.toLowerCase())) { refusedStaff.push({ line, name, reason: "duplicate employee — the first row was kept" }); continue; }
+      const started = parseDate(row[si("started")]);
+      if (!started) { refusedStaff.push({ line, name, reason: "start date unreadable: “" + (row[si("started")] || "").trim() + "”" }); continue; }
+      const annualHalf = halves(row[si("annual days")]);
+      if (annualHalf === null || annualHalf <= 0 || annualHalf > 120) { refusedStaff.push({ line, name, reason: "annual allowance unreadable: “" + (row[si("annual days")] || "").trim() + "”" }); continue; }
+      const carryRawHalf = halves(row[si("carryover")]);
+      if (carryRawHalf === null) { refusedStaff.push({ line, name, reason: "carryover unreadable: “" + (row[si("carryover")] || "").trim() + "”" }); continue; }
+      const dayRateC = cents(row[si("day rate")]);
+      if (dayRateC === null || dayRateC < 0) { refusedStaff.push({ line, name, reason: "day rate unreadable: “" + (row[si("day rate")] || "").trim() + "”" }); continue; }
+      staff.set(name.toLowerCase(), { name, started, annualHalf, carryRawHalf, dayRateC, line });
+    }
+    const leave = [];
+    let leaveRows = 0;
+    for (let r = 1; r < lRows.length; r++) {
+      const row = lRows[r]; leaveRows++;
+      const line = r + 1;
+      const rawName = (row[li("employee")] || "").trim();
+      const key = rawName.toLowerCase();
+      const first = parseDate(row[li("first day")]);
+      const last = parseDate(row[li("last day")]);
+      const portion = ((row[li("portion")] || "").trim().toLowerCase()) || "full";
+      const status = (row[li("status")] || "").trim().toLowerCase();
+      const note = li("note") === -1 ? "" : (row[li("note")] || "").trim();
+      if (!rawName) { refusedLeave.push({ line, name: "(blank)", reason: "no employee name" }); continue; }
+      if (!staff.has(key)) { refusedLeave.push({ line, name: rawName, reason: "unknown employee — not on the staff list" }); continue; }
+      if (!first || !last) { refusedLeave.push({ line, name: rawName, reason: "date unreadable" }); continue; }
+      if (last.t < first.t) { refusedLeave.push({ line, name: rawName, reason: "last day is before first day" }); continue; }
+      if (portion !== "full" && portion !== "half") { refusedLeave.push({ line, name: rawName, reason: "portion unreadable: “" + portion + "”" }); continue; }
+      if (portion === "half" && first.t !== last.t) { refusedLeave.push({ line, name: rawName, reason: "a half day cannot span multiple days" }); continue; }
+      if (status !== "approved" && status !== "requested" && status !== "cancelled") { refusedLeave.push({ line, name: rawName, reason: "status unreadable: “" + (row[li("status")] || "").trim() + "”" }); continue; }
+      const emp = staff.get(key);
+      if (first.t < emp.started.t) { refusedLeave.push({ line, name: rawName, reason: "leave predates the hire date (" + iso(emp.started.t) + ")" }); continue; }
+      leave.push({ line, key, name: emp.name, first, last, portion, status, note });
+    }
+    return { staff, leave, refusedStaff, refusedLeave, staffRows, leaveRows };
+  }
+
+  function build(staffCsv, leaveCsv, settings) {
+    const S = Object.assign({}, DEF, settings || {});
+    const asOf = parseDate(S.asOf);
+    if (!asOf) throw new Error("The PTO Tracker never reads the clock — type the as-of date.");
+    const P = parse(staffCsv, leaveCsv);
+
+    // weekend-only refusal + overlap refusal (approved rows only), then classification
+    const counted = [], pending = [], ignored = [];
+    const approvedByEmp = new Map();
+    const sorted = P.leave.slice().sort((a, b) => a.first.t - b.first.t || a.line - b.line);
+    for (const row of sorted) {
+      const days = rowDays(row.first, row.last, row.portion, asOf);
+      if (days.workdays === 0) { P.refusedLeave.push({ line: row.line, name: row.name, reason: "no working days in that span" }); continue; }
+      row.days = days;
+      if (row.status === "cancelled") { ignored.push(row); continue; }
+      if (row.status === "requested") { pending.push(row); continue; }
+      // approved: overlap check against earlier-approved spans of the same employee
+      const prior = approvedByEmp.get(row.key) || [];
+      let clash = false;
+      for (const pr of prior) {
+        if (row.first.t <= pr.last.t && pr.first.t <= row.last.t) { clash = true; break; }
+      }
+      if (clash) { P.refusedLeave.push({ line: row.line, name: row.name, reason: "overlaps an approved absence already on file" }); continue; }
+      prior.push(row); approvedByEmp.set(row.key, prior);
+      counted.push(row);
+    }
+    // refusals back to file order
+    P.refusedLeave.sort((a, b) => a.line - b.line);
+
+    // ledgers (with optional borrow exceptions)
+    const exceptions = [];
+    const ledgers = [];
+    for (const emp of P.staff.values()) {
+      const carryHalf = Math.min(emp.carryRawHalf, S.carryCapHalf);
+      const acc = accruedHalf(emp, S, asOf);
+      const mine = counted.filter(r => r.key === emp.name.toLowerCase())
+        .sort((a, b) => a.first.t - b.first.t || a.line - b.line);
+      let takenHalf = 0, bookedHalf = 0, nextYearHalf = 0, onAsOfHalf = 0;
+      const rows = [];
+      let running = carryHalf + acc;
+      for (const r of mine) {
+        const chargeHalf = r.days.takenHalf + r.days.bookedHalf;
+        if (!S.allowBorrow && running - chargeHalf < 0) {
+          exceptions.push({ line: r.line, name: emp.name, first: iso(r.first.t), last: iso(r.last.t),
+            chargeHalf, reason: "needs a decision: this approval overdraws the balance" });
+          continue;
+        }
+        running -= chargeHalf;
+        takenHalf += r.days.takenHalf; bookedHalf += r.days.bookedHalf;
+        nextYearHalf += r.days.nextYearHalf; onAsOfHalf += r.days.onAsOfHalf;
+        rows.push({ line: r.line, first: iso(r.first.t), last: iso(r.last.t), portion: r.portion,
+          takenHalf: r.days.takenHalf, bookedHalf: r.days.bookedHalf, nextYearHalf: r.days.nextYearHalf, note: r.note });
+      }
+      const earnedHalf = carryHalf + acc;
+      const balanceHalf = earnedHalf - takenHalf - bookedHalf;
+      const vestedHalf = earnedHalf - takenHalf;
+      const liabilityC = vestedHalf > 0 ? halfUpDiv(vestedHalf * emp.dayRateC, 2) : 0;
+      const flags = [];
+      if (balanceHalf < 0) flags.push("BORROWED");
+      if (vestedHalf < 0) flags.push("NEGATIVE-VESTED");
+      ledgers.push({ name: emp.name, started: iso(emp.started.t), annualHalf: emp.annualHalf,
+        carryRawHalf: emp.carryRawHalf, carryHalf, accruedHalf: acc, earnedHalf,
+        takenHalf, bookedHalf, nextYearHalf, onAsOfHalf, balanceHalf, vestedHalf,
+        dayRateC: emp.dayRateC, liabilityC, flags, rows });
+    }
+    ledgers.sort((a, b) => b.balanceHalf - a.balanceHalf
+      || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0));
+
+    // company board — accumulated independently from the raw counted rows + staff map
+    let boardBalanceHalf = 0, boardLiabilityC = 0, boardVestedHalf = 0, onLeaveHalfToday = 0;
+    {
+      const perEmp = new Map();
+      for (const emp of P.staff.values())
+        perEmp.set(emp.name.toLowerCase(), { t: 0, b: 0 });
+      for (const r of counted) {
+        const slot = perEmp.get(r.key);
+        if (exceptions.some(e => e.line === r.line)) continue;
+        slot.t += r.days.takenHalf; slot.b += r.days.bookedHalf;
+        onLeaveHalfToday += r.days.onAsOfHalf;
+      }
+      for (const emp of P.staff.values()) {
+        const slot = perEmp.get(emp.name.toLowerCase());
+        const earned = Math.min(emp.carryRawHalf, S.carryCapHalf) + accruedHalf(emp, S, asOf);
+        boardBalanceHalf += earned - slot.t - slot.b;
+        const v = earned - slot.t;
+        boardVestedHalf += v;
+        boardLiabilityC += v > 0 ? halfUpDiv(v * emp.dayRateC, 2) : 0;
+      }
+    }
+    const totalBalanceHalf = ledgers.reduce((s, l) => s + l.balanceHalf, 0);
+    const totalVestedHalf = ledgers.reduce((s, l) => s + l.vestedHalf, 0);
+    const totalLiabilityC = ledgers.reduce((s, l) => s + l.liabilityC, 0);
+
+    const counts = { staffRows: P.staffRows, leaveRows: P.leaveRows, employees: P.staff.size,
+      refusedStaff: P.refusedStaff.length, refusedLeave: P.refusedLeave.length,
+      counted: counted.length - exceptions.length, pending: pending.length, ignored: ignored.length,
+      exceptions: exceptions.length,
+      flagged: ledgers.filter(l => l.flags.length).length };
+
+    const staffTie = counts.staffRows === counts.employees + counts.refusedStaff;
+    const leaveTie = counts.leaveRows === counts.counted + counts.pending + counts.ignored + counts.refusedLeave + counts.exceptions;
+    const boardTie = boardBalanceHalf === totalBalanceHalf && boardLiabilityC === totalLiabilityC && boardVestedHalf === totalVestedHalf;
+    const shareStaff = counts.staffRows ? pctTenths(counts.refusedStaff, counts.staffRows) : 0;
+    const shareLeave = counts.leaveRows ? pctTenths(counts.refusedLeave, counts.leaveRows) : 0;
+    const shareOk = shareStaff <= 250 && shareLeave <= 250;
+    const trusted = staffTie && leaveTie && boardTie && shareOk;
+    let banner = "";
+    if (!trusted) {
+      banner = "DO NOT TRUST THESE BALANCES — " + (!staffTie ? "the staff rows do not tie."
+        : !leaveTie ? "the leave rows do not tie."
+        : !boardTie ? "the board does not re-total from the ledgers."
+        : "too many rows refused (staff " + (shareStaff / 10).toFixed(1) + "%, leave " + (shareLeave / 10).toFixed(1) + "%). Fix the export and run it again.");
+    }
+
+    // statements — built ONLY from report numbers; withheld entirely when not trusted
+    const statements = [];
+    if (trusted) {
+      for (const l of ledgers) {
+        const lines = [];
+        lines.push("PTO BALANCE STATEMENT — " + l.name);
+        lines.push("as of " + S.asOf + " · annual allowance " + fmtHalf(l.annualHalf) + " days · started " + l.started);
+        lines.push("carried over: " + fmtHalf(l.carryHalf) + " days" + (l.carryRawHalf > l.carryHalf ? " (brought " + fmtHalf(l.carryRawHalf) + "; the cap removed " + fmtHalf(l.carryRawHalf - l.carryHalf) + ")" : ""));
+        lines.push("earned so far this year: " + fmtHalf(l.accruedHalf) + " days · total earned: " + fmtHalf(l.earnedHalf));
+        lines.push("used: " + fmtHalf(l.takenHalf) + " days · booked ahead: " + fmtHalf(l.bookedHalf));
+        lines.push("balance: " + fmtHalf(l.balanceHalf) + " days · earned and unused today: " + fmtHalf(l.vestedHalf)
+          + " days = " + fmtMoney(l.liabilityC) + " at " + fmtMoney(l.dayRateC) + "/day");
+        if (l.nextYearHalf) lines.push("booked into next year: " + fmtHalf(l.nextYearHalf) + " days (charged to next year's ledger)");
+        for (const f of l.flags) lines.push("FLAG: " + f);
+        for (const r of l.rows)
+          lines.push("  " + r.first + (r.last !== r.first ? " → " + r.last : "") + "  " +
+            fmtHalf(r.takenHalf + r.bookedHalf) + (r.nextYearHalf ? " (+" + fmtHalf(r.nextYearHalf) + " next yr)" : "") +
+            (r.portion === "half" ? " (half day)" : "") + (r.note ? "  — " + r.note : ""));
+        statements.push({ name: l.name, text: lines.join("\n") });
+      }
+    }
+
+    return { settings: S, counts,
+      company: { totalBalanceHalf, totalVestedHalf, totalLiabilityC, onLeaveHalfToday,
+        boardBalanceHalf, boardVestedHalf, boardLiabilityC },
+      ledgers,
+      pending: pending.map(r => ({ line: r.line, name: r.name, first: iso(r.first.t), last: iso(r.last.t),
+        chargeHalf: r.days.takenHalf + r.days.bookedHalf + r.days.nextYearHalf, note: r.note })),
+      ignored: ignored.map(r => ({ line: r.line, name: r.name, first: iso(r.first.t), last: iso(r.last.t), note: r.note })),
+      exceptions,
+      refusedStaff: P.refusedStaff, refusedLeave: P.refusedLeave,
+      statements, statementsWithheld: !trusted,
+      recon: { staffTie, leaveTie, boardTie, shareStaff_tenths: shareStaff, shareLeave_tenths: shareLeave, trusted, banner } };
+  }
+
+  root.PT = { build, _halves: halves, _cents: cents, _halfUpDiv: halfUpDiv, _fmtHalf: fmtHalf, _fmtMoney: fmtMoney };
+})(typeof window !== "undefined" ? window : (typeof module !== "undefined" ? module.exports : this));
+</script>
+<script>
+const SAMPLE_S = "Employee,Started,Annual Days,Carryover,Day Rate\nImogen Voss,2019-03-04,20,9,520.00\nCaleb Marsh,2022-08-15,20,3,480.00\nRosa Delgado,2018-06-11,18,5,230.00\nSam Whitaker,2019-01-07,18,5,260.00\nTessa Okafor,2021-05-10,15,4,210.00\nRowan Pike,2023-02-01,15,0,195.00\nMarisol Vega,2024-09-09,15,2,190.00\nPetra Lindqvist,2022-04-25,14,1,175.00\nJune Albright,2020-11-16,12,0,150.00\nHollis Trent,2026-03-23,12,0,144.00\nDarnell Reyes,2025-06-02,12,1.5,136.00\nYuki Tanaka,2026-07-06,10,0,410.00\nJune Albright,2026-01-05,12,0,150.00\nPriya Nair,spring 2024,15,0,165.00\n";
+const SAMPLE_L = "Employee,First Day,Last Day,Portion,Status,Note\nImogen Voss,2026-03-16,2026-03-20,full,Approved,spring break\nImogen Voss,2026-06-08,2026-06-12,full,Approved,lake week\nImogen Voss,2026-07-03,2026-07-03,full,Approved,long weekend\nImogen Voss,2026-09-14,2026-09-14,half,Approved,dentist\nImogen Voss,2026-11-16,2026-11-20,full,Approved,conference\nCaleb Marsh,2026-02-16,2026-02-20,full,Approved,ski trip\nCaleb Marsh,2026-05-25,2026-05-29,full,Approved,family visit\nCaleb Marsh,2026-08-10,2026-08-12,full,Approved,moving house\nCaleb Marsh,2026-08-12,2026-08-14,full,Approved,moving overran\nCaleb Marsh,2026-11-09,2026-11-13,full,Cancelled,changed plans\nRosa Delgado ,2026-02-09,2026-02-13,full,Approved,visiting family\nRosa Delgado,2026-06-22,2026-06-26,full,approved,anniversary\nRosa Delgado,2026-08-31,2026-09-03,full,Approved,moving prep\nSam Whitaker,2026-01-02,2026-01-02,full,Approved,new year\nSam Whitaker,2026-07-06,2026-07-10,full,Approved,cabin week\nSam Whitaker,2026-10-26,2026-10-30,full,Approved,fall break\nSam Whitaker,2026-11-27,2026-11-27,full,Approved,after thanksgiving\nTessa Okafor,2026-04-20,2026-04-24,full,Approved,sister's wedding\nTessa Okafor,2026-06-06,2026-06-07,full,Approved,adoption fair swap\nTessa Okafor,2026-08-17,2026-08-20,full,Approved,beach\nTessa Okafor,2026-11-23,2026-11-24,full,Approved,thanksgiving travel\nTessa Okafor,2026-12-21,2026-12-24,full,Requested,holidays\nRowan Pike,2026-01-12,2026-01-16,full,Approved,january reset\nRowan Pike,2026-06-01,2026-06-05,full,Approved,hiking\nRowan Pike,2026-10-08,2026-10-08,full,Approved,car trouble\nRowan Pike,2026-12-21,2026-12-23,full,Approved,approved early - borrow\nMarisol Vega,2026-04-06,2026-04-10,full,Approved,easter week\nMarisol Vega,2026-07-27,2026-07-31,full,Approved,summer week\nMarisol Vega,2026-12-28,2027-01-05,full,Approved,new year trip\nMarisol Vega,2026-06-15,2026-06-12,full,Approved,dates swapped\nPetra Lindqvist,2026-03-03,2026-03-05,half,Approved,grooming course\nPetra Lindqvist,2026-05-11,2026-05-15,full,Approved,visiting parents\nPetra Lindqvist,2026-08-24,2026-08-26,full,Approved,long weekend plus\nPetra Lindqvist,2026-12-07,2026-12-10,full,Approved,december break\nPetra Lindqvist,2026-12-11,2026-12-11,half,Approved,december break tail\nJune Albright,2026-03-07,2026-03-15,full,Approved,coast trip\nJune Albright,2026-09-19,2026-09-27,full,Approved,cousins\nJune Albright,2026-10-12,2026-10-12,full,Cancelled,came in anyway\nHollis Trent,2026-07-13,2026-07-17,full,Approved,first vacation\nDarnell Reyes,2026-02-02,2026-02-06,full,Approved,winter week\nDarnell Reyes,2026-09-28,2026-09-29,full,Approved,two days off\nDarnell Reyes,2026-10-16,2026-10-16,half,Approved,early finish\nDarnell Reyes,2026-12-14,2026-12-15,full,Requested,december ask\nYuki Tanaka,2026-05-11,2026-05-15,full,Approved,from the old relief rota\nBenny Castell,2026-03-02,2026-03-06,full,Approved,who is this\n";
+const $=id=>document.getElementById(id);
+const money=c=>(c<0?"-$":"$")+Math.abs(c/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const days=h=>(h<0?"-":"")+Math.floor(Math.abs(h)/2)+(Math.abs(h)%2?".5":".0");
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+let LAST=null;
+function settings(){
+  const cap=Math.round((parseFloat($("s_cap").value)||0)*2);
+  return {asOf:$("s_asof").value.trim(),accrual:$("s_accrual").value,
+    carryCapHalf:cap<0?0:cap,allowBorrow:$("s_borrow").value==="allow"};
+}
+function run(){
+  const s=$("scsv").value,l=$("lcsv").value;
+  if(!s.trim()||!l.trim()){alert("Paste both files (or load the sample clinic).");return;}
+  let R;
+  try{R=window.PT.build(s,l,settings());}catch(e){alert(e.message);return;}
+  LAST=R;
+  $("out").style.display="block";
+  const b=$("banner");
+  if(!R.recon.trusted){b.style.display="block";b.textContent=R.recon.banner;}
+  else b.style.display="none";
+  $("t_bal").textContent=days(R.company.totalBalanceHalf);
+  $("t_bal_s").textContent=R.counts.employees+" people · can still be booked this year";
+  $("t_liab").textContent=money(R.company.totalLiabilityC);
+  $("t_liab_s").textContent=days(R.company.totalVestedHalf)+" days earned and not yet used, at each person's day rate";
+  $("t_out").textContent=days(R.company.onLeaveHalfToday);
+  $("t_out_s").textContent="working days of approved absence dated "+R.settings.asOf;
+  const att=R.counts.flagged+R.counts.pending+R.counts.exceptions;
+  $("t_att").textContent=String(att);
+  $("t_att_s").textContent=R.counts.flagged+" flagged · "+R.counts.pending+" pending"+(R.counts.exceptions?" · "+R.counts.exceptions+" exception"+(R.counts.exceptions===1?"":"s"):"");
+  $("ledwhy").textContent="Earning mode: "+(R.settings.accrual==="monthly"?"monthly — a twelfth of the allowance lands on the first of each month, for the month just worked; part-year hires earn from their first full month.":"upfront — the year's allowance lands on January 1, prorated for part-year hires.")+" Carryover capped at "+days(R.settings.carryCapHalf)+" days.";
+  $("ledT").innerHTML=R.ledgers.map(L=>{
+    const chips=(L.flags.includes("BORROWED")?'<span class="chip borrow">BORROWED</span>':"")+
+      (L.balanceHalf===0?'<span class="chip zero">booked to zero</span>':"")+
+      (L.carryRawHalf>L.carryHalf?'<span class="chip cap">cap took '+days(L.carryRawHalf-L.carryHalf)+'</span>':"");
+    return `<tr><td>${esc(L.name)}${chips}</td><td class="n">${days(L.carryHalf)}</td><td class="n">${days(L.accruedHalf)}</td><td class="n">${days(L.takenHalf)}</td><td class="n">${days(L.bookedHalf)}</td><td class="n ${L.balanceHalf<0?"neg":""}"><b>${days(L.balanceHalf)}</b></td><td class="n">${days(L.vestedHalf)}</td><td class="n">${money(L.liabilityC)}</td></tr>`;}).join("");
+  const pen=R.pending.map(p=>`<tr><td>pending</td><td>${esc(p.name)}</td><td>${p.first} → ${p.last}</td><td class="n">${days(p.chargeHalf)}</td><td>${esc(p.note)}</td></tr>`)
+    .concat(R.exceptions.map(e=>`<tr><td>exception</td><td>${esc(e.name)}</td><td>${e.first} → ${e.last}</td><td class="n">${days(e.chargeHalf)}</td><td>${esc(e.reason)}</td></tr>`))
+    .concat(R.ignored.map(g=>`<tr><td>cancelled</td><td>${esc(g.name)}</td><td>${g.first} → ${g.last}</td><td class="n">—</td><td>${esc(g.note)}</td></tr>`));
+  $("penT").innerHTML=pen.join("")||`<tr><td colspan="5" class="note">Nothing pending, nothing ignored.</td></tr>`;
+  const refRows=R.refusedStaff.map(r=>`<tr><td>staff.csv</td><td class="n">${r.line}</td><td>${esc(r.name)}</td><td>${esc(r.reason)}</td></tr>`)
+    .concat(R.refusedLeave.map(r=>`<tr><td>leave.csv</td><td class="n">${r.line}</td><td>${esc(r.name)}</td><td>${esc(r.reason)}</td></tr>`));
+  $("refT").innerHTML=refRows.join("")||`<tr><td colspan="4" class="note">Nothing refused.</td></tr>`;
+  $("stmts").innerHTML=R.statementsWithheld
+    ? `<div class="note" id="withheld">Statements withheld — fix the refused rows and run it again.</div>`
+    : R.statements.map(s2=>`<div class="stmt">${esc(s2.text)}</div>`).join("");
+  const rc=R.recon;
+  $("recon").innerHTML=
+   `self-audit, run every time\n`+
+   `staff   ${R.counts.staffRows} rows in = ${R.counts.employees} people + ${R.counts.refusedStaff} refused  <span class="${rc.staffTie?"ok":"bad"}">${rc.staffTie?"ties":"DOES NOT TIE"}</span>\n`+
+   `leave   ${R.counts.leaveRows} rows in = ${R.counts.counted} counted + ${R.counts.pending} pending + ${R.counts.ignored} cancelled + ${R.counts.refusedLeave} refused${R.counts.exceptions?" + "+R.counts.exceptions+" exceptions":""}  <span class="${rc.leaveTie?"ok":"bad"}">${rc.leaveTie?"ties":"DOES NOT TIE"}</span>\n`+
+   `board   totals re-summed from the twelve ledgers, half-day and cent  <span class="${rc.boardTie?"ok":"bad"}">${rc.boardTie?"ties":"DOES NOT TIE"}</span>\n`+
+   `refused staff ${(rc.shareStaff_tenths/10).toFixed(1)}% · leave ${(rc.shareLeave_tenths/10).toFixed(1)}%  <span class="${rc.shareStaff_tenths<=250&&rc.shareLeave_tenths<=250?"ok":"bad"}">${rc.shareStaff_tenths<=250&&rc.shareLeave_tenths<=250?"within tolerance":"over 25% — do not trust"}</span>`;
+  window.__done=true;
+}
+$("sample").addEventListener("click",()=>{$("scsv").value=SAMPLE_S;$("lcsv").value=SAMPLE_L;$("fict").style.display="inline-block";if(!$("s_asof").value)$("s_asof").value="2026-11-03";window.__done=false;run();});
+$("go").addEventListener("click",()=>{window.__done=false;run();});
+for(const id of ["s_asof","s_accrual","s_cap","s_borrow"]) $(id).addEventListener("change",()=>{if(LAST){window.__done=false;run();}});
+$("dl").addEventListener("click",()=>{
+  if(!LAST){alert("Run the ledger first.");return;}
+  const rows=[["Employee","Started","Carryover (capped)","Earned so far","Used","Booked","Balance","Unused today","Cash value","Flags"]].concat(
+    LAST.ledgers.map(L=>[L.name,L.started,days(L.carryHalf),days(L.accruedHalf),days(L.takenHalf),days(L.bookedHalf),days(L.balanceHalf),days(L.vestedHalf),(L.liabilityC/100).toFixed(2),L.flags.join("+")]));
+  const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const b=new Blob([csv],{type:"text/csv"});const u=URL.createObjectURL(b);
+  const a=document.createElement("a");a.href=u;a.download="pto_ledger.csv";a.click();URL.revokeObjectURL(u);
+});
+window.__loaded=true;
+</script></body></html>
