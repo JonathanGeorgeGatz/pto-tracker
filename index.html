@@ -2,89 +2,337 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The PTO Tracker</title>
+<meta name="description" content="Free, offline PTO tracker: who has how much time off left, what the unused time is worth, and a printable balance statement for every person.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M6 14h52v13a5 5 0 0 0 0 10v13H6V37a5 5 0 0 0 0-10z' fill='%23e0602a'/%3E%3Cpath d='M44 14v36' stroke='%23fff6ea' stroke-width='2' stroke-dasharray='3 3'/%3E%3Cpath d='M15 34l14-3 6-9 3 1-3 8 7-1 2-3 2 1-1 5-1 4-2 1-1-3-7-1-5 7-3 1 2-7-11 2z' fill='%23fff6ea'/%3E%3C/svg%3E">
+<!-- IDENTITY: "Boarding Pass / Travel" — wide geometric caps, notched ticket shapes, perforations, sky + sunset on sand. (11-27 identity rule) -->
 <style>
-:root{--ink:#26282E;--dim:#6B7076;--line:#DCD6C8;--paper:#FAF7F0;--panel:#FFFFFF;--acc:#B9314F;--sig:#31424E;--warn:#A4312A;--ok:#2F6B4F;
---mono:"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);padding:26px 30px 60px}
-h1{font-size:26px;letter-spacing:-.01em}
-h1 small{font-size:14px;color:var(--dim);font-weight:400;margin-left:10px}
-.sub{color:var(--dim);font-size:14px;margin:4px 0 16px}
-#banner{display:none;background:var(--warn);color:#fff;font-weight:800;font-size:19px;padding:12px 18px;border-radius:10px;margin:0 0 16px}
-.wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-textarea{width:100%;height:120px;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink)}
-label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:5px}
-.bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
-.bar .f{display:flex;flex-direction:column;gap:5px}
-input[type=text]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:130px}
-input[type=number]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:88px}
-select{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:230px}
-button{font:15px/1 var(--sans);font-weight:700;padding:11px 20px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
-.note{font-size:13px;color:var(--dim)}
-#fict{display:none;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--acc);border:1px solid var(--acc);border-radius:7px;padding:4px 10px}
-#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 20px}
-.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-.tile .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
-.tile .v{font-size:29px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;padding:2px 0}
-.tile .s{font-size:12px;color:var(--dim);margin-top:3px}
-.tile.acc .v{color:var(--acc)} .tile.warn .v{color:var(--warn)} .tile.sig .v{color:var(--sig)}
-section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
-section h2{font-size:17px;margin-bottom:4px}
-section .why{font-size:13px;color:var(--dim);margin-bottom:10px}
+:root{
+  --bg:#f3ece0; --bg2:#e9f1f6; --surface:#fffaf2; --surface-2:#f6efe3; --ink:#1f2a33; --mute:#56636e; --dim:#86909a; --line:#e3d8c6; --perf:#cdbfa8;
+  --sky:#1f6aa5; --sky-soft:#dcebf6; --sun:#c2501d; --sun-hi:#e0602a; --sun-soft:#fbe4d6; --sand:#d9c49f;
+  --good:#1f7a52; --good-bg:#e2f3ea; --warn:#a1560b; --warn-bg:#fbefdc; --bad:#b8323a; --bad-bg:#fbe7e6;
+  --hero1:#1f6aa5; --hero2:#e0602a;
+  --shadow:0 1px 0 rgba(31,42,51,.05),0 14px 30px -18px rgba(31,42,51,.35);
+  --geo:Futura,"Futura PT","Century Gothic","Avenir Next","Avenir","Trebuchet MS",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#10191b; --bg2:#0d1517; --surface:#172427; --surface-2:#1d2d31; --ink:#eaf1ef; --mute:#a7b8b6; --dim:#738784; --line:#29393c; --perf:#3a4d50;
+  --sky:#6cc3f0; --sky-soft:#173543; --sun:#ff8a4c; --sun-hi:#ff8a4c; --sun-soft:#3a2418; --sand:#4a3f2c;
+  --good:#4cc68e; --good-bg:#12291f; --warn:#e9a650; --warn-bg:#2f2110; --bad:#f2767b; --bad-bg:#321718;
+  --hero1:#164a6d; --hero2:#b8481a;
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 16px 34px -18px rgba(0,0,0,.75);}}
+:root[data-theme=dark]{
+  --bg:#10191b; --bg2:#0d1517; --surface:#172427; --surface-2:#1d2d31; --ink:#eaf1ef; --mute:#a7b8b6; --dim:#738784; --line:#29393c; --perf:#3a4d50;
+  --sky:#6cc3f0; --sky-soft:#173543; --sun:#ff8a4c; --sun-hi:#ff8a4c; --sun-soft:#3a2418; --sand:#4a3f2c;
+  --good:#4cc68e; --good-bg:#12291f; --warn:#e9a650; --warn-bg:#2f2110; --bad:#f2767b; --bad-bg:#321718;
+  --hero1:#164a6d; --hero2:#b8481a;
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 16px 34px -18px rgba(0,0,0,.75);}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:linear-gradient(180deg,var(--bg2) 0,var(--bg) 520px);color:var(--ink);font:15.5px/1.5 var(--f);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+@media(min-width:760px){.wrap{padding:0 28px}}
+.caps{font-family:var(--geo);text-transform:uppercase;letter-spacing:.14em}
+/* brand bar */
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px dashed var(--perf)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:58px}
+.logo{width:34px;height:24px;flex:none;color:var(--sun-hi)}
+.bar b{font:700 15px var(--geo);text-transform:uppercase;letter-spacing:.16em;white-space:nowrap}
+.pill{font:600 11.5px var(--m);color:var(--good);border:1px solid color-mix(in srgb,var(--good) 35%,var(--line));border-radius:999px;padding:4px 10px;white-space:nowrap}
+.sp{flex:1}
+.lnk{color:var(--mute);text-decoration:none;font:700 12.5px var(--geo);text-transform:uppercase;letter-spacing:.12em;white-space:nowrap}
+.lnk:hover{color:var(--ink)}
+.tbtn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 11px;font:700 14px var(--f);cursor:pointer}
+@media(max-width:640px){.hide-s{display:none}}
+/* hero */
+.hero{display:grid;gap:28px;align-items:center;padding:36px 0 26px}
+@media(min-width:940px){.hero{grid-template-columns:1fr 1.05fr}}
+.eyebrow{font:700 12px var(--geo);letter-spacing:.2em;text-transform:uppercase;color:var(--sun)}
+h1{font:700 clamp(30px,4.6vw,50px)/1.04 var(--geo);letter-spacing:-.01em;margin:12px 0 14px}
+h1 span{color:var(--sky)}
+.sub{color:var(--mute);font-size:16.5px;max-width:56ch;margin:0}
+.route{display:flex;align-items:center;gap:10px;margin-top:18px;font:700 12px var(--geo);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.route i{flex:1;max-width:180px;height:0;border-top:2px dashed var(--perf);position:relative}
+.route i:after{content:"✈";position:absolute;left:50%;top:-11px;transform:translateX(-50%);color:var(--sun-hi);font-size:15px;font-style:normal}
+/* the boarding pass (shared) */
+.pass{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 150px;background:var(--surface);border-radius:16px;box-shadow:var(--shadow);
+  -webkit-mask:radial-gradient(circle 13px at calc(100% - 150px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 13px at calc(100% - 150px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+          mask:radial-gradient(circle 13px at calc(100% - 150px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 13px at calc(100% - 150px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.pass .main{padding:18px 20px;min-width:0}
+.pass .stub{padding:18px 16px;border-left:2px dashed var(--perf);display:flex;flex-direction:column;gap:10px;min-width:0}
+.pass .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-18px -20px 14px;padding:12px 20px;background:linear-gradient(90deg,var(--hero1),var(--hero2));color:#fff;border-radius:16px 0 0 0}
+.pass .top b{font:700 13px var(--geo);letter-spacing:.18em;text-transform:uppercase}
+.pass .top span{font:600 11px var(--m);opacity:.85}
+.pass .stub .top{margin:-18px -16px 0;border-radius:0 16px 0 0}
+.fld{min-width:0}
+.fld .k{font:700 10px var(--geo);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.fld .v{font:700 18px var(--geo);letter-spacing:.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fld .v.big{font-size:clamp(30px,4vw,44px);letter-spacing:-.01em;line-height:1.05}
+.fld .v.sun{color:var(--sun)} .fld .v.sky{color:var(--sky)}
+.flds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 14px}
+.code{font:700 12px var(--m);letter-spacing:.12em;color:var(--mute)}
+.barcode{height:44px;margin-top:auto;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 12px);opacity:.8;border-radius:2px}
+.heropass .main{padding-bottom:20px}
+.heropass .stub .fld .v{font-size:22px}
+.heropass #hp_asof{font:700 15px var(--m);letter-spacing:0;white-space:nowrap}
+@media(max-width:560px){
+  .pass{grid-template-columns:minmax(0,1fr);-webkit-mask:none;mask:none}
+  .pass .stub{border-left:0;border-top:2px dashed var(--perf);flex-direction:row;flex-wrap:wrap;align-items:flex-end}
+  .pass .stub .top{display:none}
+  .pass .top{border-radius:16px 16px 0 0}
+  .barcode{flex:1 1 100%;height:30px}
+  .flds{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* check-in desk (inputs) */
+.desk{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);border:1px solid var(--line);overflow:hidden}
+.deskhead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px dashed var(--perf);background:var(--surface-2)}
+.deskhead b{font:700 12.5px var(--geo);letter-spacing:.18em;text-transform:uppercase}
+.deskhead span{font:600 11.5px var(--m);color:var(--dim)}
+.files{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:16px 18px}
+@media(min-width:780px){.files{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.drop{position:relative;display:flex;gap:14px;align-items:center;padding:16px;border:2px dashed color-mix(in srgb,var(--sky) 35%,var(--line));border-radius:14px;background:var(--surface);cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--sky);background:var(--sky-soft)}
+.drop.loaded{border-style:solid;border-color:color-mix(in srgb,var(--good) 55%,var(--line))}
+.drop .tag{flex:none;width:52px;height:64px;border-radius:8px 8px 8px 8px;background:var(--sun-soft);color:var(--sun);display:grid;place-items:center;font:700 13px var(--geo);letter-spacing:.08em;position:relative}
+.drop .tag:before{content:"";position:absolute;top:7px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--sun) 50%,transparent)}
+.drop h3{margin:0;font:700 14px var(--geo);letter-spacing:.12em;text-transform:uppercase}
+.drop .hint{color:var(--mute);font-size:13px}
+.drop .cols{font:11.5px var(--m);color:var(--dim);margin-top:2px}
+.drop .state{font:700 12.5px var(--m);color:var(--good);margin-top:3px}
+.drop .state:empty{display:none}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:focus-within{outline:3px solid color-mix(in srgb,var(--sky) 45%,transparent);outline-offset:2px}
+details.paste{margin-top:8px}
+details.paste summary{cursor:pointer;color:var(--sky);font:700 12px var(--geo);letter-spacing:.12em;text-transform:uppercase;list-style:none}
+details.paste summary::-webkit-details-marker{display:none}
+details.paste summary:before{content:"＋ "}
+details.paste[open] summary:before{content:"－ "}
+textarea{width:100%;height:120px;margin-top:8px;font:12px/1.4 var(--m);border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--surface-2);color:var(--ink);resize:vertical}
+.dials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px dashed var(--perf)}
+@media(min-width:900px){.dials{grid-template-columns:minmax(0,.8fr) minmax(0,1.35fr) minmax(0,.7fr) minmax(0,1.15fr)}}
+.dial{display:flex;flex-direction:column;gap:4px;padding:12px 18px;border-right:1px dashed var(--perf);border-bottom:1px dashed var(--perf);min-width:0}
+.dial label{font:700 10.5px var(--geo);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.dial input,.dial select{font:700 15px var(--f);color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--line);border-radius:0;padding:4px 0;width:100%;min-width:0}
+.dial input:focus,.dial select:focus{outline:0;border-bottom-color:var(--sky)}
+.dial select option{color:#111;background:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 18px}
+.btn{appearance:none;border:0;border-radius:10px;padding:12px 18px;font:700 13px var(--geo);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;color:var(--ink);transition:transform .1s,filter .15s}
+.btn.primary{background:var(--sun-hi);color:#fff;box-shadow:0 10px 22px -12px var(--sun-hi)}
+html[data-theme=dark] .btn.primary{color:#24120a}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]) .btn.primary{color:#24120a}}
+.btn.primary:hover{transform:translateY(-1px)}
+.btn.sky{background:var(--sky);color:#fff}
+html[data-theme=dark] .btn.sky{color:#0b2230}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]) .btn.sky{color:#0b2230}}
+.btn.ghost{background:var(--surface-2);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+#fict{display:none;font:700 11px var(--geo);letter-spacing:.14em;text-transform:uppercase;color:var(--sun);border:1px dashed var(--sun);border-radius:6px;padding:4px 9px}
+#err{display:none;margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-weight:700;border:1px solid color-mix(in srgb,var(--warn) 30%,transparent)}
+/* results */
+.empty{margin-top:22px;padding:40px 18px;text-align:center;color:var(--mute);border:2px dashed var(--perf);border-radius:16px}
+.empty b{display:block;font:700 15px var(--geo);letter-spacing:.16em;text-transform:uppercase;color:var(--ink);margin-bottom:4px}
+.verdict{display:none;align-items:center;gap:14px;margin:24px 0 16px;padding:14px 18px;border-radius:14px;border:1px solid;font-weight:600}
+.verdict .ic{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;font:800 18px var(--geo)}
+.verdict .t{font:700 15px var(--geo);letter-spacing:.08em;text-transform:uppercase}
+.verdict p{margin:2px 0 0;color:var(--mute);font-weight:500}
+#banner .t{text-transform:none;letter-spacing:.01em;font-size:16px}
+#banner{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 35%,transparent);color:var(--bad)}
+#banner .ic{background:var(--bad)}
+#okb{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 35%,transparent);color:var(--good)}
+#okb .ic{background:var(--good)}
+#tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:900px){#tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{position:relative;background:var(--surface);border-radius:14px;padding:16px 18px 14px;box-shadow:var(--shadow);border-top:5px solid var(--sky);min-width:0}
+.tile .k{font:700 10.5px var(--geo);letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.tile .v{font:700 clamp(24px,3vw,32px) var(--geo);margin:6px 0 16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile .s{font-size:12px;color:var(--mute);min-height:2.6em;border-top:1px dashed var(--perf);padding-top:8px}
+.tile.sig{border-top-color:var(--sky)} .tile.sig .v{color:var(--sky)}
+.tile.acc{border-top-color:var(--sun-hi)} .tile.acc .v{color:var(--sun)}
+.tile.warn{border-top-color:var(--bad)} .tile.warn .v{color:var(--bad)}
+.tile.out{border-top-color:var(--sand)}
+.sec{margin:30px 0 10px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sec h2{margin:0;font:700 17px var(--geo);letter-spacing:.12em;text-transform:uppercase}
+.sec .n{font:700 11.5px var(--m);color:var(--sun);background:var(--sun-soft);border-radius:6px;padding:2px 8px}
+.why{font-size:13.5px;color:var(--mute);margin:-4px 0 10px;max-width:90ch}
+.card{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.tbl{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);text-align:left;padding:5px 8px;border-bottom:2px solid var(--line)}
-td{padding:6px 8px;border-top:1px solid #EFEADF;font-variant-numeric:tabular-nums;vertical-align:top}
-td.n,th.n{text-align:right}
-.chip{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:1px}
-.chip.borrow{color:#fff;background:var(--warn)}
-.chip.zero{color:var(--dim);background:#EFEADF}
-.chip.cap{color:#fff;background:var(--sig)}
-.neg{color:var(--warn);font-weight:700}
-.stmt{white-space:pre-wrap;font:13px/1.6 var(--mono);background:#F4F1E9;border:1px solid #E4DFD2;border-radius:10px;padding:12px 14px;margin:8px 0}
-#recon{font:13.5px/1.7 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
-#recon .ok{color:var(--ok);font-weight:700} #recon .bad{color:var(--warn);font-weight:700}
-footer{margin-top:24px;font-size:12.5px;color:var(--dim)}
-@media (max-width:900px){#tiles{grid-template-columns:repeat(2,1fr)}.wrap{grid-template-columns:1fr}}
+th{font:700 10.5px var(--geo);text-transform:uppercase;letter-spacing:.14em;color:var(--dim);text-align:left;padding:12px 12px;border-bottom:1px dashed var(--perf);white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);font-variant-numeric:tabular-nums;vertical-align:middle}
+tbody tr:first-child td{border-top:0}
+tbody tr:hover td{background:var(--surface-2)}
+td.n,th.n{text-align:right;white-space:nowrap}
+td.nm{font-weight:700;white-space:nowrap}
+td.dt{font:12.5px var(--m);color:var(--mute);white-space:nowrap}
+.chip{display:inline-block;font:700 10px var(--geo);letter-spacing:.12em;text-transform:uppercase;border-radius:5px;padding:3px 7px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.chip.borrow{color:#fff;background:var(--bad)}
+.chip.zero{color:var(--mute);background:var(--surface-2);border:1px solid var(--line)}
+.chip.cap{color:var(--sky);background:var(--sky-soft)}
+.kind{display:inline-block;font:700 10px var(--geo);letter-spacing:.12em;text-transform:uppercase;border-radius:5px;padding:3px 7px;white-space:nowrap}
+.kind.pending{background:var(--sky-soft);color:var(--sky)} .kind.exception{background:var(--bad-bg);color:var(--bad)} .kind.cancelled{background:var(--surface-2);color:var(--dim);border:1px solid var(--line)}
+.neg{color:var(--bad);font-weight:700}
+.note{font-size:13px;color:var(--mute)}
+/* boarding passes (statements) */
+#stmts{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){#stmts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.stmtpass .top b{font-size:12px}
+.stmtpass .name{font:700 19px var(--geo);letter-spacing:.04em;margin:0 0 10px;overflow-wrap:anywhere}
+.stmtpass .flds{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stmtpass .fld .v{font-size:16px}
+.stmtpass details{margin-top:12px}
+.stmtpass summary{cursor:pointer;font:700 11px var(--geo);letter-spacing:.14em;text-transform:uppercase;color:var(--sky);list-style:none}
+.stmtpass summary::-webkit-details-marker{display:none}
+.stmt{white-space:pre-wrap;font:12.5px/1.6 var(--m);background:var(--surface-2);border-radius:10px;padding:10px 12px;margin:8px 0 0;overflow-x:auto}
+.stmtpass .stub{width:auto}
+.stmtpass .stub .fld .v{font-size:20px}
+.stmtpass .stub .fld .v.neg{color:var(--bad)}
+@media(max-width:560px){.stmtpass .flds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#withheld{padding:18px;border:2px dashed var(--bad);border-radius:14px;color:var(--bad);font-weight:700;background:var(--bad-bg)}
+/* self-audit */
+#recon{padding:14px 16px}
+#recon .h{font:700 11px var(--geo);letter-spacing:.16em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+#recon ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#recon li{display:flex;gap:10px;align-items:flex-start;font-size:13.5px}
+#recon li .c{flex:none;font:700 10.5px var(--geo);letter-spacing:.1em;text-transform:uppercase;border-radius:5px;padding:3px 8px;white-space:nowrap}
+#recon li.ok .c{background:var(--good-bg);color:var(--good)} #recon li.bad .c{background:var(--bad-bg);color:var(--bad)}
+#recon li code{font:12.5px var(--m);color:var(--mute)}
+.grid2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+footer{color:var(--dim);font-size:13px;padding:30px 0 50px;margin-top:40px;border-top:1px dashed var(--perf);display:grid;gap:6px}
+footer a{color:var(--mute)}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:560px){
+  .tile .v{font-size:21px;white-space:nowrap;overflow-wrap:normal}
+  .dials{grid-template-columns:minmax(0,1fr)}
+  .acts .btn{flex:1 1 100%}
+  .acts .sp{display:none}
+  #fict{flex:1 1 100%;text-align:center}
+  .drop .tag{width:44px;height:56px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  .bar,.desk,.hero .sub,.route,footer a,.acts,#empty{display:none!important}
+  body{background:#fff;color:#000} .card,.pass,.tile{box-shadow:none} .hero{padding:0 0 10px}
+  .stmtpass details{display:block} .stmtpass details>*{display:block} .pass{-webkit-mask:none;mask:none;border:1px solid #bbb;break-inside:avoid}
+}
 </style></head><body>
-<h1>The PTO Tracker <small>who's earned what, who's owed what, and what it's worth</small></h1>
-<div class="sub">Everything runs in this page. Nothing you paste leaves your machine, it keeps no account, and it never reads the clock — you type the date. <span id="fict">fictional sample data</span></div>
-<div id="banner"></div>
-<div class="wrap">
-  <div><label>the staff list (CSV: Employee, Started, Annual Days, Carryover, Day Rate)</label><textarea id="scsv" spellcheck="false"></textarea></div>
-  <div><label>the leave log (CSV: Employee, First Day, Last Day, Portion, Status, Note)</label><textarea id="lcsv" spellcheck="false"></textarea></div>
-</div>
-<div class="bar">
-  <button id="sample">Load the sample clinic</button>
-  <button id="go" class="primary">Run the ledger</button>
-  <div class="f"><label for="s_asof">as-of date (typed, never the clock)</label><input id="s_asof" type="text" placeholder="YYYY-MM-DD"></div>
-  <div class="f"><label for="s_accrual">how time is earned</label><select id="s_accrual"><option value="monthly">monthly — a twelfth per completed month</option><option value="upfront">upfront — the year granted on Jan 1</option></select></div>
-  <div class="f"><label for="s_cap">carryover cap (days)</label><input id="s_cap" type="number" value="5" min="0" step="0.5"></div>
-  <div class="f"><label for="s_borrow">overdrawn balances</label><select id="s_borrow"><option value="allow">allowed — flagged BORROWED</option><option value="hold">held — moved to exceptions</option></select></div>
-  <button id="dl">Download the ledger (CSV)</button>
-</div>
-<div id="out" style="display:none">
-<div id="tiles">
-  <div class="tile sig"><div class="k">Days on the books</div><div class="v" id="t_bal">—</div><div class="s" id="t_bal_s"></div></div>
-  <div class="tile acc"><div class="k">Earned &amp; unused — cash value</div><div class="v" id="t_liab">—</div><div class="s" id="t_liab_s"></div></div>
-  <div class="tile"><div class="k">Out today</div><div class="v" id="t_out">—</div><div class="s" id="t_out_s"></div></div>
-  <div class="tile warn"><div class="k">Needs attention</div><div class="v" id="t_att">—</div><div class="s" id="t_att_s"></div></div>
-</div>
-<section><h2>The ledger, person by person</h2>
-<div class="why" id="ledwhy"></div>
-<table><thead><tr><th>Employee</th><th class="n">Carry</th><th class="n">Earned so far</th><th class="n">Used</th><th class="n">Booked</th><th class="n">Balance</th><th class="n">Unused today</th><th class="n">Cash value</th></tr></thead><tbody id="ledT"></tbody></table></section>
-<section><h2>Pending and ignored</h2>
-<div class="why">A request is not an approval: it is listed here and charged to nothing. Cancelled rows are kept visible so the log and the ledger reconcile.</div>
-<table><thead><tr><th>Kind</th><th>Employee</th><th>Dates</th><th class="n">Days</th><th>Note</th></tr></thead><tbody id="penT"></tbody></table></section>
-<section><h2>Rows this page refused</h2>
-<div class="why">A row that can't be trusted is refused and listed with its reason — never silently swallowed, never guessed at.</div>
-<table><thead><tr><th>File</th><th class="n">Row</th><th>Employee</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></section>
-<section><h2>Balance statements</h2>
-<div class="why">One per person, built from the ledger above — print it, or hand it over when someone asks what they have left. If the self-audit fails, every statement is withheld.</div>
-<div id="stmts"></div></section>
-<div id="recon"></div>
-</div>
-<footer>The PTO Tracker · built on "Build It With AI" · one file, no internet, no account. Working days are Monday to Friday; it has no holiday calendar — book holidays like any other day off. Sample business (Cedar Hollow Veterinary Clinic) is fictional.</footer>
+<header class="bar"><div class="wrap">
+  <svg class="logo" viewBox="0 0 34 24" aria-hidden="true"><path d="M1 2h32v7a3 3 0 0 0 0 6v7H1v-7a3 3 0 0 0 0-6z" fill="currentColor"/><path d="M24 2v20" stroke="#fff6ea" stroke-width="1.4" stroke-dasharray="2 2"/><path d="M6 13l8-1.6 3.4-5 1.6.5-1.6 4.4 4-.6 1.1-1.6 1.1.5-.6 2.8-.5 2.2-1.1.5-.6-1.6-4-.6-2.8 3.9-1.7.6 1.1-3.9z" fill="#fff6ea"/></svg>
+  <b>The PTO Tracker</b><span class="pill hide-s">● runs offline · files stay on your computer</span>
+  <span class="sp"></span>
+  <a class="lnk hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="tbtn" id="theme" aria-label="Toggle dark mode">◐</button>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">Build It With AI · Episode 21 · free tool</div>
+      <h1>Who's earned what time off — <span>and what it's worth.</span></h1>
+      <p class="sub">Two files in — the staff list and the leave log — and every person gets a balance they can check: earned, used, booked, and the cash value of what's unused. It never reads the clock; you type the date. Nothing is uploaded anywhere.</p>
+      <div class="route"><span>Staff list</span><i></i><span>Balance statement</span></div>
+    </div>
+    <div class="pass heropass" aria-live="polite">
+      <div class="main">
+        <div class="top"><b>Time-off pass</b><span id="hp_code">PTO · 21</span></div>
+        <div class="flds">
+          <div class="fld" style="grid-column:1/-1"><div class="k">Days on the books</div><div class="v big sky" id="hp_bal">—.—</div></div>
+          <div class="fld"><div class="k">Cash value</div><div class="v sun" id="hp_liab">$ —</div></div>
+          <div class="fld"><div class="k">Passengers</div><div class="v" id="hp_ppl">—</div></div>
+          <div class="fld"><div class="k">Out today</div><div class="v" id="hp_out">—</div></div>
+        </div>
+      </div>
+      <div class="stub">
+        <div class="top"><b>Stub</b></div>
+        <div class="fld"><div class="k">As of</div><div class="v" id="hp_asof">— — —</div></div>
+        <div class="fld"><div class="k">Gate</div><div class="v" id="hp_att">—</div></div>
+        <div class="barcode" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="desk">
+    <div class="deskhead"><b>Check-in</b><span>2 files · 4 settings</span></div>
+    <div class="files">
+      <div>
+        <label class="drop" id="dstaff"><input type="file" id="fstaff" accept=".csv,text/csv" aria-label="Choose your staff list CSV">
+          <span class="tag" aria-hidden="true">01</span>
+          <span><h3>The staff list</h3><span class="hint">Drop the CSV here or click to choose.</span>
+          <div class="cols">Employee, Started, Annual Days, Carryover, Day Rate</div><div class="state" id="sstaff"></div></span></label>
+        <details class="paste"><summary>or paste it</summary><textarea id="scsv" spellcheck="false" aria-label="Staff list CSV"></textarea></details>
+      </div>
+      <div>
+        <label class="drop" id="dleave"><input type="file" id="fleave" accept=".csv,text/csv" aria-label="Choose your leave log CSV">
+          <span class="tag" aria-hidden="true">02</span>
+          <span><h3>The leave log</h3><span class="hint">Drop the CSV here or click to choose.</span>
+          <div class="cols">Employee, First Day, Last Day, Portion, Status, Note</div><div class="state" id="sleave"></div></span></label>
+        <details class="paste"><summary>or paste it</summary><textarea id="lcsv" spellcheck="false" aria-label="Leave log CSV"></textarea></details>
+      </div>
+    </div>
+    <div class="dials">
+      <div class="dial"><label for="s_asof">As-of date (typed, never the clock)</label><input id="s_asof" type="text" placeholder="YYYY-MM-DD" inputmode="numeric"></div>
+      <div class="dial"><label for="s_accrual">How time is earned</label><select id="s_accrual"><option value="monthly">monthly — a twelfth per completed month</option><option value="upfront">upfront — the year granted on Jan 1</option></select></div>
+      <div class="dial"><label for="s_cap">Carryover cap (days)</label><input id="s_cap" type="number" value="5" min="0" step="0.5"></div>
+      <div class="dial"><label for="s_borrow">Overdrawn balances</label><select id="s_borrow"><option value="allow">allowed — flagged BORROWED</option><option value="hold">held — moved to exceptions</option></select></div>
+    </div>
+    <div class="acts">
+      <button class="btn primary" id="sample">Try the sample business</button>
+      <button class="btn sky" id="go">Run the ledger</button>
+      <span id="fict">fictional sample data · Cedar Hollow Veterinary Clinic</span>
+      <span class="sp"></span>
+      <button class="btn ghost" id="dl">Download the ledger (CSV)</button>
+      <button class="btn ghost" id="print">Print / PDF</button>
+    </div>
+  </div>
+  <div id="err" role="alert"></div>
+
+  <div class="empty fade" id="empty"><b>Awaiting boarding</b>Drop in both files, or press “Try the sample business” to see every balance on made-up data.</div>
+
+  <div id="out" style="display:none">
+    <div class="verdict fade" id="banner" role="alert"><div class="ic">!</div><div><div class="t" id="banner_t"></div><p>Balance statements are withheld until the rows tie.</p></div></div>
+    <div class="verdict fade" id="okb"><div class="ic">✓</div><div><div class="t">Cleared for takeoff</div><p id="okb_p"></p></div></div>
+
+    <div id="tiles">
+      <div class="tile sig"><div class="k">Days on the books</div><div class="v" id="t_bal">—</div><div class="s" id="t_bal_s"></div></div>
+      <div class="tile acc"><div class="k">Earned &amp; unused — cash value</div><div class="v" id="t_liab">—</div><div class="s" id="t_liab_s"></div></div>
+      <div class="tile out"><div class="k">Out today</div><div class="v" id="t_out">—</div><div class="s" id="t_out_s"></div></div>
+      <div class="tile warn"><div class="k">Needs attention</div><div class="v" id="t_att">—</div><div class="s" id="t_att_s"></div></div>
+    </div>
+
+    <div class="sec"><h2>The ledger, person by person</h2><span class="n" id="n_led"></span></div>
+    <div class="why" id="ledwhy"></div>
+    <div class="card tbl"><table><thead><tr><th>Employee</th><th class="n">Carry</th><th class="n">Earned so far</th><th class="n">Used</th><th class="n">Booked</th><th class="n">Balance</th><th class="n">Unused today</th><th class="n">Cash value</th></tr></thead><tbody id="ledT"></tbody></table></div>
+
+    <div class="sec"><h2>Boarding passes</h2><span class="n" id="n_st"></span></div>
+    <div class="why">One balance statement per person, built from the ledger above — print it, or hand it over when someone asks what they have left. If the self-audit fails, every statement is withheld.</div>
+    <div id="stmts"></div>
+
+    <div class="grid2">
+      <div>
+        <div class="sec"><h2>Pending and ignored</h2><span class="n" id="n_pen"></span></div>
+        <div class="why">A request is not an approval: it is listed here and charged to nothing. Cancelled rows are kept visible so the log and the ledger reconcile.</div>
+        <div class="card tbl"><table><thead><tr><th>Kind</th><th>Employee</th><th>Dates</th><th class="n">Days</th><th>Note</th></tr></thead><tbody id="penT"></tbody></table></div>
+      </div>
+      <div>
+        <div class="sec"><h2>Rows this page refused</h2><span class="n" id="n_ref"></span></div>
+        <div class="why">A row that can't be trusted is refused and listed with its reason — never silently swallowed, never guessed at.</div>
+        <div class="card tbl"><table><thead><tr><th>File</th><th class="n">Row</th><th>Employee</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="sec"><h2>Self-audit</h2><span class="n">every run</span></div>
+    <div class="card" id="recon"></div>
+  </div>
+
+  <footer>
+    <div>Working days are Monday to Friday; it has no holiday calendar — book holidays like any other day off. It prices the balance; it doesn't know your state's payout law. Not legal or accounting advice.</div>
+    <div>Sample business (Cedar Hollow Veterinary Clinic) is fictional. Prompts, sample files and an independent Python checker ship in the same folder.</div>
+    <div>Made on <a href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">Build It With AI</a> · <a href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">all the free tools</a> · one file, no internet, no account</div>
+  </footer>
+</main>
 <script>// The PTO Tracker — final engine (Episode 21). All day quantities in integer HALF-DAYS; all
 // money in integer CENTS; every division through halfUpDiv so two implementations cannot drift.
 // window.PT.build(staffCsv, leaveCsv, settings) -> report object.
@@ -401,16 +649,22 @@ function settings(){
   return {asOf:$("s_asof").value.trim(),accrual:$("s_accrual").value,
     carryCapHalf:cap<0?0:cap,allowBorrow:$("s_borrow").value==="allow"};
 }
+function showErr(msg){const e=$("err");e.textContent=msg;e.style.display=msg?"block":"none";}
+function jump(){if(window.innerWidth<900){const o=$("out");if(o&&o.scrollIntoView)o.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});}}
 function run(){
   const s=$("scsv").value,l=$("lcsv").value;
-  if(!s.trim()||!l.trim()){alert("Paste both files (or load the sample clinic).");return;}
+  if(!s.trim()||!l.trim()){showErr("Drop in both files — the staff list and the leave log — or press “Try the sample business”.");return false;}
   let R;
-  try{R=window.PT.build(s,l,settings());}catch(e){alert(e.message);return;}
-  LAST=R;
+  try{R=window.PT.build(s,l,settings());}catch(e){showErr(e.message);return false;}
+  showErr("");
+  LAST=R;window.__lastResult=R;
+  $("empty").style.display="none";
   $("out").style.display="block";
+  $("dl").disabled=false;$("print").disabled=false;
   const b=$("banner");
-  if(!R.recon.trusted){b.style.display="block";b.textContent=R.recon.banner;}
-  else b.style.display="none";
+  if(!R.recon.trusted){b.style.display="flex";$("banner_t").textContent=R.recon.banner;$("okb").style.display="none";}
+  else{b.style.display="none";$("okb").style.display="flex";
+    $("okb_p").textContent="Every staff row, leave row and board total ties — "+R.counts.employees+" balance statements issued as of "+R.settings.asOf+".";}
   $("t_bal").textContent=days(R.company.totalBalanceHalf);
   $("t_bal_s").textContent=R.counts.employees+" people · can still be booked this year";
   $("t_liab").textContent=money(R.company.totalLiabilityC);
@@ -420,41 +674,83 @@ function run(){
   const att=R.counts.flagged+R.counts.pending+R.counts.exceptions;
   $("t_att").textContent=String(att);
   $("t_att_s").textContent=R.counts.flagged+" flagged · "+R.counts.pending+" pending"+(R.counts.exceptions?" · "+R.counts.exceptions+" exception"+(R.counts.exceptions===1?"":"s"):"");
+  // hero pass
+  $("hp_bal").textContent=days(R.company.totalBalanceHalf);
+  $("hp_liab").textContent=money(R.company.totalLiabilityC);
+  $("hp_ppl").textContent=String(R.counts.employees);
+  $("hp_out").textContent=days(R.company.onLeaveHalfToday);
+  $("hp_asof").textContent=R.settings.asOf;
+  $("hp_att").textContent=att+" flag"+(att===1?"":"s");
+  $("hp_code").textContent=(R.recon.trusted?"CLEARED":"HOLD")+" · PTO 21";
   $("ledwhy").textContent="Earning mode: "+(R.settings.accrual==="monthly"?"monthly — a twelfth of the allowance lands on the first of each month, for the month just worked; part-year hires earn from their first full month.":"upfront — the year's allowance lands on January 1, prorated for part-year hires.")+" Carryover capped at "+days(R.settings.carryCapHalf)+" days.";
+  $("n_led").textContent=R.ledgers.length+" people";
   $("ledT").innerHTML=R.ledgers.map(L=>{
     const chips=(L.flags.includes("BORROWED")?'<span class="chip borrow">BORROWED</span>':"")+
       (L.balanceHalf===0?'<span class="chip zero">booked to zero</span>':"")+
       (L.carryRawHalf>L.carryHalf?'<span class="chip cap">cap took '+days(L.carryRawHalf-L.carryHalf)+'</span>':"");
-    return `<tr><td>${esc(L.name)}${chips}</td><td class="n">${days(L.carryHalf)}</td><td class="n">${days(L.accruedHalf)}</td><td class="n">${days(L.takenHalf)}</td><td class="n">${days(L.bookedHalf)}</td><td class="n ${L.balanceHalf<0?"neg":""}"><b>${days(L.balanceHalf)}</b></td><td class="n">${days(L.vestedHalf)}</td><td class="n">${money(L.liabilityC)}</td></tr>`;}).join("");
-  const pen=R.pending.map(p=>`<tr><td>pending</td><td>${esc(p.name)}</td><td>${p.first} → ${p.last}</td><td class="n">${days(p.chargeHalf)}</td><td>${esc(p.note)}</td></tr>`)
-    .concat(R.exceptions.map(e=>`<tr><td>exception</td><td>${esc(e.name)}</td><td>${e.first} → ${e.last}</td><td class="n">${days(e.chargeHalf)}</td><td>${esc(e.reason)}</td></tr>`))
-    .concat(R.ignored.map(g=>`<tr><td>cancelled</td><td>${esc(g.name)}</td><td>${g.first} → ${g.last}</td><td class="n">—</td><td>${esc(g.note)}</td></tr>`));
+    return `<tr><td class="nm">${esc(L.name)}${chips}</td><td class="n">${days(L.carryHalf)}</td><td class="n">${days(L.accruedHalf)}</td><td class="n">${days(L.takenHalf)}</td><td class="n">${days(L.bookedHalf)}</td><td class="n ${L.balanceHalf<0?"neg":""}"><b>${days(L.balanceHalf)}</b></td><td class="n">${days(L.vestedHalf)}</td><td class="n">${money(L.liabilityC)}</td></tr>`;}).join("");
+  const pen=R.pending.map(p=>`<tr><td><span class="kind pending">pending</span></td><td class="nm">${esc(p.name)}</td><td class="dt">${p.first} → ${p.last}</td><td class="n">${days(p.chargeHalf)}</td><td>${esc(p.note)}</td></tr>`)
+    .concat(R.exceptions.map(e=>`<tr><td><span class="kind exception">exception</span></td><td class="nm">${esc(e.name)}</td><td class="dt">${e.first} → ${e.last}</td><td class="n">${days(e.chargeHalf)}</td><td>${esc(e.reason)}</td></tr>`))
+    .concat(R.ignored.map(g=>`<tr><td><span class="kind cancelled">cancelled</span></td><td class="nm">${esc(g.name)}</td><td class="dt">${g.first} → ${g.last}</td><td class="n">—</td><td>${esc(g.note)}</td></tr>`));
+  $("n_pen").textContent=String(pen.length);
   $("penT").innerHTML=pen.join("")||`<tr><td colspan="5" class="note">Nothing pending, nothing ignored.</td></tr>`;
-  const refRows=R.refusedStaff.map(r=>`<tr><td>staff.csv</td><td class="n">${r.line}</td><td>${esc(r.name)}</td><td>${esc(r.reason)}</td></tr>`)
-    .concat(R.refusedLeave.map(r=>`<tr><td>leave.csv</td><td class="n">${r.line}</td><td>${esc(r.name)}</td><td>${esc(r.reason)}</td></tr>`));
+  const refRows=R.refusedStaff.map(r=>`<tr><td class="dt">staff.csv</td><td class="n">${r.line}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.reason)}</td></tr>`)
+    .concat(R.refusedLeave.map(r=>`<tr><td class="dt">leave.csv</td><td class="n">${r.line}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.reason)}</td></tr>`));
+  $("n_ref").textContent=String(refRows.length);
   $("refT").innerHTML=refRows.join("")||`<tr><td colspan="4" class="note">Nothing refused.</td></tr>`;
+  const byName=new Map(R.ledgers.map(L=>[L.name,L]));
+  $("n_st").textContent=R.statementsWithheld?"withheld":R.statements.length+" issued";
   $("stmts").innerHTML=R.statementsWithheld
     ? `<div class="note" id="withheld">Statements withheld — fix the refused rows and run it again.</div>`
-    : R.statements.map(s2=>`<div class="stmt">${esc(s2.text)}</div>`).join("");
+    : R.statements.map((s2,i)=>{const L=byName.get(s2.name);
+        const fl=L?((L.flags.includes("BORROWED")?'<span class="chip borrow">BORROWED</span>':"")+(L.balanceHalf===0?'<span class="chip zero">booked to zero</span>':"")):"";
+        return `<div class="pass stmtpass"><div class="main"><div class="top"><b>Balance statement</b><span>PTO-${String(i+1).padStart(2,"0")} · ${esc(R.settings.asOf)}</span></div>
+        <div class="name">${esc(s2.name)}${fl}</div>
+        ${L?`<div class="flds"><div class="fld"><div class="k">Carried</div><div class="v">${days(L.carryHalf)}</div></div><div class="fld"><div class="k">Earned</div><div class="v">${days(L.accruedHalf)}</div></div><div class="fld"><div class="k">Used</div><div class="v">${days(L.takenHalf)}</div></div><div class="fld"><div class="k">Booked</div><div class="v">${days(L.bookedHalf)}</div></div></div>`:""}
+        <details><summary>Full statement</summary><div class="stmt">${esc(s2.text)}</div></details></div>
+        <div class="stub"><div class="top"><b>Balance</b></div>${L?`<div class="fld"><div class="k">Days left</div><div class="v sky ${L.balanceHalf<0?"neg":""}">${days(L.balanceHalf)}</div></div><div class="fld"><div class="k">Unused value</div><div class="v sun">${money(L.liabilityC)}</div></div>`:""}<div class="barcode" aria-hidden="true"></div></div></div>`;}).join("");
   const rc=R.recon;
-  $("recon").innerHTML=
-   `self-audit, run every time\n`+
-   `staff   ${R.counts.staffRows} rows in = ${R.counts.employees} people + ${R.counts.refusedStaff} refused  <span class="${rc.staffTie?"ok":"bad"}">${rc.staffTie?"ties":"DOES NOT TIE"}</span>\n`+
-   `leave   ${R.counts.leaveRows} rows in = ${R.counts.counted} counted + ${R.counts.pending} pending + ${R.counts.ignored} cancelled + ${R.counts.refusedLeave} refused${R.counts.exceptions?" + "+R.counts.exceptions+" exceptions":""}  <span class="${rc.leaveTie?"ok":"bad"}">${rc.leaveTie?"ties":"DOES NOT TIE"}</span>\n`+
-   `board   totals re-summed from the twelve ledgers, half-day and cent  <span class="${rc.boardTie?"ok":"bad"}">${rc.boardTie?"ties":"DOES NOT TIE"}</span>\n`+
-   `refused staff ${(rc.shareStaff_tenths/10).toFixed(1)}% · leave ${(rc.shareLeave_tenths/10).toFixed(1)}%  <span class="${rc.shareStaff_tenths<=250&&rc.shareLeave_tenths<=250?"ok":"bad"}">${rc.shareStaff_tenths<=250&&rc.shareLeave_tenths<=250?"within tolerance":"over 25% — do not trust"}</span>`;
+  const shareOk=rc.shareStaff_tenths<=250&&rc.shareLeave_tenths<=250;
+  const li=(ok,label,txt)=>`<li class="${ok?"ok":"bad"}"><span class="c">${ok?"✓ "+label:"✗ "+label}</span><code>${txt}</code></li>`;
+  $("recon").innerHTML=`<div class="h">self-audit, run every time</div><ul>`+
+   li(rc.staffTie,rc.staffTie?"ties":"does not tie",`staff · ${R.counts.staffRows} rows in = ${R.counts.employees} people + ${R.counts.refusedStaff} refused`)+
+   li(rc.leaveTie,rc.leaveTie?"ties":"does not tie",`leave · ${R.counts.leaveRows} rows in = ${R.counts.counted} counted + ${R.counts.pending} pending + ${R.counts.ignored} cancelled + ${R.counts.refusedLeave} refused${R.counts.exceptions?" + "+R.counts.exceptions+" exceptions":""}`)+
+   li(rc.boardTie,rc.boardTie?"ties":"does not tie",`board · totals re-summed from the ${R.ledgers.length} ledgers, half-day and cent`)+
+   li(shareOk,shareOk?"within tolerance":"over 25% — do not trust",`refused · staff ${(rc.shareStaff_tenths/10).toFixed(1)}% · leave ${(rc.shareLeave_tenths/10).toFixed(1)}%`)+`</ul>`;
   window.__done=true;
+  return true;
 }
-$("sample").addEventListener("click",()=>{$("scsv").value=SAMPLE_S;$("lcsv").value=SAMPLE_L;$("fict").style.display="inline-block";if(!$("s_asof").value)$("s_asof").value="2026-11-03";window.__done=false;run();});
-$("go").addEventListener("click",()=>{window.__done=false;run();});
+function loaded(which,name,text){
+  $(which==="s"?"sstaff":"sleave").textContent="✓ "+name+" · "+Math.max(0,text.trim().split(/\r?\n/).length-1)+" rows";
+  $(which==="s"?"dstaff":"dleave").classList.add("loaded");
+}
+function hook(input,drop,which){
+  const read=f=>{const rd=new FileReader();rd.onload=()=>{$(which==="s"?"scsv":"lcsv").value=rd.result;loaded(which,f.name,rd.result);
+    if($("scsv").value.trim()&&$("lcsv").value.trim()){if(!$("s_asof").value.trim()){showErr("Type the as-of date (YYYY-MM-DD) — the PTO Tracker never reads the clock — then press “Run the ledger”.");return;}window.__done=false;if(run())jump();}};rd.readAsText(f);};
+  $(input).addEventListener("change",e=>{const f=e.target.files[0];if(f)read(f)});
+  ["dragenter","dragover"].forEach(ev=>$(drop).addEventListener(ev,e=>{e.preventDefault();$(drop).classList.add("over")}));
+  ["dragleave","drop"].forEach(ev=>$(drop).addEventListener(ev,e=>{e.preventDefault();$(drop).classList.remove("over")}));
+  $(drop).addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)read(f)});
+}
+hook("fstaff","dstaff","s");hook("fleave","dleave","l");
+$("sample").addEventListener("click",()=>{$("scsv").value=SAMPLE_S;$("lcsv").value=SAMPLE_L;$("fict").style.display="inline-block";
+  loaded("s","cedar-hollow-staff.csv",SAMPLE_S);loaded("l","cedar-hollow-leave.csv",SAMPLE_L);
+  if(!$("s_asof").value)$("s_asof").value="2026-11-03";window.__done=false;if(run())jump();});
+$("go").addEventListener("click",()=>{window.__done=false;if(run())jump();});
 for(const id of ["s_asof","s_accrual","s_cap","s_borrow"]) $(id).addEventListener("change",()=>{if(LAST){window.__done=false;run();}});
 $("dl").addEventListener("click",()=>{
-  if(!LAST){alert("Run the ledger first.");return;}
+  if(!LAST){showErr("Run the ledger first.");return;}
   const rows=[["Employee","Started","Carryover (capped)","Earned so far","Used","Booked","Balance","Unused today","Cash value","Flags"]].concat(
     LAST.ledgers.map(L=>[L.name,L.started,days(L.carryHalf),days(L.accruedHalf),days(L.takenHalf),days(L.bookedHalf),days(L.balanceHalf),days(L.vestedHalf),(L.liabilityC/100).toFixed(2),L.flags.join("+")]));
   const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
   const b=new Blob([csv],{type:"text/csv"});const u=URL.createObjectURL(b);
-  const a=document.createElement("a");a.href=u;a.download="pto_ledger.csv";a.click();URL.revokeObjectURL(u);
+  const a=document.createElement("a");a.href=u;a.download="pto_ledger.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
 });
+let OPENED=[];
+window.addEventListener("beforeprint",()=>{OPENED=[...document.querySelectorAll(".stmtpass details:not([open])")];OPENED.forEach(d=>d.open=true);});
+window.addEventListener("afterprint",()=>{OPENED.forEach(d=>d.open=false);OPENED=[];});
+$("print").addEventListener("click",()=>window.print());
+$("theme").addEventListener("click",()=>{const d=document.documentElement;
+  d.dataset.theme=(d.dataset.theme==="dark"||(!d.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";});
 window.__loaded=true;
 </script></body></html>

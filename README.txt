@@ -19,7 +19,8 @@ WHAT'S IN THIS FOLDER
                            requests, charges January to December, floating-point days)
 
 HOW TO USE IT ON YOUR OWN BOOKS
-1. Open PTO_Tracker.html. Click "Load the sample clinic" to see it work.
+1. Open PTO_Tracker.html. Click "Try the sample business" to see it work, or drop in
+   (or paste) your own two CSVs.
 2. Make your staff list a CSV with columns: Employee, Started, Annual Days, Carryover, Day Rate.
    (Day Rate = what one day of that person costs you — it prices the unused balance.)
 3. Make your leave log a CSV with columns: Employee, First Day, Last Day, Portion, Status, Note.
